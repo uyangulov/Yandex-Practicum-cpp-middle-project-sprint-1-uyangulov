@@ -4,14 +4,19 @@
 #include <string>
 #include <unordered_map>
 
-namespace CryptoGuard {
+namespace po = boost::program_options;
 
-class ProgramOptions {
+namespace CryptoGuard
+{
+
+class ProgramOptions
+{
 public:
     ProgramOptions();
     ~ProgramOptions();
 
-    enum class COMMAND_TYPE {
+    enum class COMMAND_TYPE
+    {
         ENCRYPT,
         DECRYPT,
         CHECKSUM,
@@ -35,6 +40,8 @@ private:
     std::string inputFile_;
     std::string outputFile_;
     std::string password_;
+
+    friend std::istream &operator>>(std::istream &is, COMMAND_TYPE &cmd);
 
     boost::program_options::options_description desc_;
 };
