@@ -41,6 +41,7 @@ private:
     std::string inputFile_;
     std::string outputFile_;
     std::string password_;
+
     // TODO: vm destroyed?
     po::variables_map vm;
 
