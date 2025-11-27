@@ -1,9 +1,14 @@
 #include "crypto_guard_ctx.h"
+#include <algorithm>
+#include <cassert>
 #include <iostream>
+#include <memory>
 #include <openssl/evp.h>
+#include <ostream>
 #include <print>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct AesCipherParams
@@ -23,11 +28,11 @@ namespace CryptoGuard
 class CryptoGuardCtx::Impl
 {
 public:
-    void EncryptFile(std::iostream &inStream, std::iostream &outStream,
+    void EncryptFile(std::istream &inStream, std::ostream &outStream,
                      std::string_view password);
-    void DecryptFile(std::iostream &inStream, std::iostream &outStream,
+    void DecryptFile(std::istream &inStream, std::ostream &outStream,
                      std::string_view password);
-    void ProcessFile(std::iostream &inStream, std::iostream &outStream,
+    void ProcessFile(std::istream &inStream, std::ostream &outStream,
                      std::string_view password, int dir);
     std::string CalculateChecksum(std::iostream &inStream);
 
@@ -60,64 +65,143 @@ inline EvpCipherCtxPtr MakeEvpCipherCtx()
     return EvpCipherCtxPtr(EVP_CIPHER_CTX_new(), &EVP_CIPHER_CTX_free);
 }
 
-void CryptoGuardCtx::Impl::DecryptFile(std::iostream &inStream,
-                                       std::iostream &outStream,
+void CryptoGuardCtx::Impl::DecryptFile(std::istream &inStream,
+                                       std::ostream &outStream,
                                        std::string_view password)
 {
     ProcessFile(inStream, outStream, password, 0);
 }
 
-void CryptoGuardCtx::Impl::EncryptFile(std::iostream &inStream,
-                                       std::iostream &outStream,
+void CryptoGuardCtx::Impl::EncryptFile(std::istream &inStream,
+                                       std::ostream &outStream,
                                        std::string_view password)
 {
     ProcessFile(inStream, outStream, password, 1);
 }
 
-std::string CryptoGuardCtx::Impl::CalculateChecksum(std::iostream &inStream)
+using EvpMdCtxPtr = std::unique_ptr<EVP_MD_CTX, void (*)(EVP_MD_CTX *)>;
+
+inline EvpMdCtxPtr MakeEvpMdCtxPtr()
 {
-    return std::string("not implemented");
+    return EvpMdCtxPtr(EVP_MD_CTX_new(), &EVP_MD_CTX_free);
 }
 
-void CryptoGuardCtx::Impl::ProcessFile(std::iostream &inStream,
-                                       std::iostream &outStream,
+std::string CryptoGuardCtx::Impl::CalculateChecksum(std::iostream &inStream)
+{
+    auto ctx_ptr = MakeEvpMdCtxPtr();
+    const char *digestName = "sha256";
+    auto md = EVP_get_digestbyname(digestName);
+    int ret = EVP_DigestInit_ex2(ctx_ptr.get(), md, NULL);
+    if (!ret)
+        throw std::runtime_error("Message digest initialization failed.");
+
+    std::vector<char> buffer(8192);
+    while (inStream)
+    {
+        inStream.read(buffer.data(), buffer.size());
+        std::streamsize read_bytes = inStream.gcount();
+        std::cout << "read_bytes: " << read_bytes << std::endl;
+        if (read_bytes <= 0)
+            continue;
+        int ret = EVP_DigestUpdate(ctx_ptr.get(), buffer.data(), read_bytes);
+        if (!ret)
+            throw std::runtime_error("Message digest update failed.");
+    }
+
+    unsigned char md_value[EVP_MAX_MD_SIZE];
+    unsigned int md_len;
+    // TODO: verify md_len is always 32
+    ret = EVP_DigestFinal_ex(ctx_ptr.get(), md_value, &md_len);
+    if (!ret)
+        throw std::runtime_error("Message digest finalization failed");
+
+    std::cout << "md_len" << md_len << std::endl;
+    assert(md_len == 32);
+
+    std::string hex_str;
+    hex_str.reserve(md_len * 2);
+    static constexpr char hex_chars[] = "0123456789abcdef";
+    for (unsigned int i = 0; i < md_len; ++i)
+    {
+        hex_str.push_back(hex_chars[(md_value[i] >> 4) & 0xF]);
+        hex_str.push_back(hex_chars[md_value[i] & 0xF]);
+    }
+    return hex_str;
+}
+
+void CryptoGuardCtx::Impl::ProcessFile(std::istream &inStream,
+                                       std::ostream &outStream,
                                        std::string_view password, int dir)
 {
     auto params = CreateCipherParamsFromPassword(password);
     params.encrypt = dir;
     int outLen;
 
-    auto ctx = MakeEvpCipherCtx();
+    std::cout << "PASSWORD: " << password << std::endl;
 
-    EVP_CipherInit_ex(ctx.get(), params.cipher, nullptr, params.key.data(),
-                      params.iv.data(), params.encrypt);
+    auto p = MakeEvpCipherCtx();
 
-    std::vector<unsigned char> outBuf(16 + EVP_MAX_BLOCK_LENGTH);
-    std::vector<unsigned char> inBuf{std::istreambuf_iterator<char>(inStream),
-                                     std::istreambuf_iterator<char>()};
+    int ret =
+        EVP_CipherInit_ex(p.get(), params.cipher, nullptr, params.key.data(),
+                          params.iv.data(), params.encrypt);
+    if (!ret)
+        throw std::runtime_error("Cipher Init Failed");
 
-    EVP_CipherUpdate(ctx.get(), outBuf.data(), &outLen, inBuf.data(),
-                     inBuf.size());
+    // TODO: can we get rid of allocs at all???
+    constexpr size_t bufferSize = 8192;
+    std::vector<unsigned char> inBuffer(bufferSize);
 
-    EVP_CipherFinal_ex(ctx.get(), outBuf.data(), &outLen);
+    // TODO: why exactly this constant
+    std::vector<unsigned char> outBuffer(bufferSize + EVP_MAX_BLOCK_LENGTH);
 
-    std::copy(outBuf.begin(), outBuf.end(),
-              std::ostreambuf_iterator<char>(outStream));
+    while (inStream)
+    {
+        // TODO: can we assume fail
+        // Exception guarantees ???
+        inStream.read(reinterpret_cast<char *>(inBuffer.data()), bufferSize);
+        std::streamsize bytesRead = inStream.gcount();
+
+        std::cout << "bytesRead " << bytesRead << std::endl;
+
+        if (bytesRead <= 0)
+            break;
+
+        int outLen = 0;
+
+        ret = EVP_CipherUpdate(p.get(), outBuffer.data(), &outLen,
+                               inBuffer.data(), static_cast<int>(bytesRead));
+        if (!ret)
+            throw std::runtime_error("Cipher Update Failed");
+
+        std::cout << "outLen " << outLen << std::endl;
+
+        // Can this fail ??
+        // Exception guarantees ??
+        outStream.write(reinterpret_cast<char *>(outBuffer.data()), outLen);
+    }
+
+    int finalLen = 0;
+    ret = EVP_CipherFinal_ex(p.get(), outBuffer.data(), &finalLen);
+    if (!ret)
+        throw std::runtime_error("Cipher Finalize Failed");
+    std::cout << "finalLen " << finalLen << std::endl;
+    // TODO: can this fail???
+    outStream.write(reinterpret_cast<char *>(outBuffer.data()), finalLen);
 };
 
 CryptoGuardCtx::CryptoGuardCtx() : pImpl_(std::make_unique<Impl>()) {}
 CryptoGuardCtx::~CryptoGuardCtx() {}
 
 // API
-void CryptoGuardCtx::EncryptFile(std::iostream &inStream,
-                                 std::iostream &outStream,
+void CryptoGuardCtx::EncryptFile(std::istream &inStream,
+                                 std::ostream &outStream,
                                  std::string_view password)
 {
     pImpl_->EncryptFile(inStream, outStream, password);
 }
 
-void CryptoGuardCtx::DecryptFile(std::iostream &inStream,
-                                 std::iostream &outStream,
+void CryptoGuardCtx::DecryptFile(std::istream &inStream,
+                                 std::ostream &outStream,
                                  std::string_view password)
 {
     pImpl_->DecryptFile(inStream, outStream, password);

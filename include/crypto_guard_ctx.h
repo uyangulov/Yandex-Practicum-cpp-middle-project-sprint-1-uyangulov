@@ -3,9 +3,11 @@
 #include <memory>
 #include <string>
 
-namespace CryptoGuard {
+namespace CryptoGuard
+{
 
-class CryptoGuardCtx {
+class CryptoGuardCtx
+{
 public:
     CryptoGuardCtx();
     ~CryptoGuardCtx();
@@ -17,8 +19,10 @@ public:
     CryptoGuardCtx &operator=(CryptoGuardCtx &&) noexcept = default;
 
     // API
-    void EncryptFile(std::iostream &inStream, std::iostream &outStream, std::string_view password);
-    void DecryptFile(std::iostream &inStream, std::iostream &outStream, std::string_view password);
+    void EncryptFile(std::istream &inStream, std::ostream &outStream,
+                     std::string_view password);
+    void DecryptFile(std::istream &inStream, std::ostream &outStream,
+                     std::string_view password);
     std::string CalculateChecksum(std::iostream &inStream);
 
 private:

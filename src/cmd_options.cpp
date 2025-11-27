@@ -45,6 +45,11 @@ void ProgramOptions::Parse(int argc, char *argv[])
         PrintHelp();
         exit(EXIT_FAILURE);
     }
+    catch (const std::out_of_range &e)
+    {
+        PrintHelp();
+        exit(EXIT_FAILURE);
+    }
 
     if (vm.contains("help"))
     {
