@@ -1,4 +1,5 @@
 #include "crypto_guard_ctx.h"
+#include "errors.h"
 #include <algorithm>
 #include <cassert>
 #include <iostream>
@@ -182,8 +183,11 @@ void CryptoGuardCtx::Impl::ProcessFile(std::istream &inStream,
 
     int finalLen = 0;
     ret = EVP_CipherFinal_ex(p.get(), outBuffer.data(), &finalLen);
+
     if (!ret)
-        throw std::runtime_error("Cipher Finalize Failed");
+        // TODO: custom error type
+        throw CipherFinalizeFailed();
+
     std::cout << "finalLen " << finalLen << std::endl;
     // TODO: can this fail???
     outStream.write(reinterpret_cast<char *>(outBuffer.data()), finalLen);
