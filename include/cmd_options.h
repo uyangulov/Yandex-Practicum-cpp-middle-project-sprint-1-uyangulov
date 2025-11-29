@@ -42,7 +42,6 @@ private:
     std::string outputFile_;
     std::string password_;
 
-    // TODO: vm destroyed?
     po::variables_map vm;
 
     friend std::istream &operator>>(std::istream &is, COMMAND_TYPE &cmd);
