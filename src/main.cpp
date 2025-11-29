@@ -9,20 +9,18 @@
 #include <stdexcept>
 #include <string>
 
-// TODO: better file management
-
 // TODO: std::print instead of cout
 
 // TODO: formatting
 
-// TODO: std::string to string view?s
+// TODO: std::string to string view?
 
 using COMMAND_TYPE = CryptoGuard::ProgramOptions::COMMAND_TYPE;
 
-std::string runCheckSum(const CryptoGuard::ProgramOptions &options,
-                        CryptoGuard::CryptoGuardCtx &ctx)
+static std::string runCheckSum(const CryptoGuard::ProgramOptions &options,
+                               CryptoGuard::CryptoGuardCtx &ctx)
 {
-    std::fstream inputfile(options.GetInputFile(), std::ios::binary);
+    std::ifstream inputfile(options.GetInputFile(), std::ios::binary);
     if (!inputfile)
     {
         throw std::runtime_error("Cannot open input file: " +
@@ -32,8 +30,8 @@ std::string runCheckSum(const CryptoGuard::ProgramOptions &options,
     return s;
 }
 
-void runEncrypt(const CryptoGuard::ProgramOptions &options,
-                CryptoGuard::CryptoGuardCtx &ctx)
+static void runEncrypt(const CryptoGuard::ProgramOptions &options,
+                       CryptoGuard::CryptoGuardCtx &ctx)
 {
     std::ifstream inputfile(options.GetInputFile(), std::ios::binary);
     if (!inputfile)
@@ -48,8 +46,8 @@ void runEncrypt(const CryptoGuard::ProgramOptions &options,
     ctx.EncryptFile(inputfile, outfile, options.GetPassword());
 }
 
-void runDecrypt(const CryptoGuard::ProgramOptions &options,
-                CryptoGuard::CryptoGuardCtx &ctx)
+static void runDecrypt(const CryptoGuard::ProgramOptions &options,
+                       CryptoGuard::CryptoGuardCtx &ctx)
 {
     std::ifstream inputfile(options.GetInputFile(), std::ios::binary);
     if (!inputfile)

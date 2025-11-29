@@ -34,7 +34,7 @@ public:
                      std::string_view password) const;
     void ProcessFile(std::istream &inStream, std::ostream &outStream,
                      std::string_view password, int dir) const;
-    std::string CalculateChecksum(std::iostream &inStream) const;
+    std::string CalculateChecksum(std::istream &inStream) const;
 
     AesCipherParams
     CreateCipherParamsFromPassword(std::string_view password) const
@@ -88,7 +88,7 @@ inline EvpMdCtxPtr MakeEvpMdCtxPtr()
 }
 
 std::string
-CryptoGuardCtx::Impl::CalculateChecksum(std::iostream &inStream) const
+CryptoGuardCtx::Impl::CalculateChecksum(std::istream &inStream) const
 {
     auto ctx_ptr = MakeEvpMdCtxPtr();
     const char *digestName = "sha256";
@@ -207,7 +207,7 @@ void CryptoGuardCtx::DecryptFile(std::istream &inStream,
     pImpl_->DecryptFile(inStream, outStream, password);
 }
 
-std::string CryptoGuardCtx::CalculateChecksum(std::iostream &inStream) const
+std::string CryptoGuardCtx::CalculateChecksum(std::istream &inStream) const
 {
     return pImpl_->CalculateChecksum(inStream);
 }

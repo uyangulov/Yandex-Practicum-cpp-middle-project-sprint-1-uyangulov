@@ -24,7 +24,7 @@ public:
                      std::string_view password) const;
     void DecryptFile(std::istream &inStream, std::ostream &outStream,
                      std::string_view password) const;
-    std::string CalculateChecksum(std::iostream &inStream) const;
+    std::string CalculateChecksum(std::istream &inStream) const;
 
 private:
     class Impl;
