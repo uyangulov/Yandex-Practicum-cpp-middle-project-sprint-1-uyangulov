@@ -32,8 +32,7 @@ public:
                      std::string_view password) const;
     void DecryptFile(std::istream &inStream, std::ostream &outStream,
                      std::string_view password) const;
-    void ProcessFile(std::istream &inStream, std::ostream &outStream,
-                     std::string_view password, int dir) const;
+
     std::string CalculateChecksum(std::istream &inStream) const;
 
     AesCipherParams
@@ -56,6 +55,8 @@ public:
     }
 
 private:
+    void ProcessFile(std::istream &inStream, std::ostream &outStream,
+                     std::string_view password, int dir) const;
 };  // namespace CryptoGuard
 
 using EvpCipherCtxPtr =
@@ -99,7 +100,7 @@ CryptoGuardCtx::Impl::CalculateChecksum(std::istream &inStream) const
     {
         err_code = ERR_get_error();
         char *err_str = ERR_error_string(err_code, nullptr);
-        throw DigestInitFailed(err_str);
+        throw CryptoGuard::ChecksumError(err_str);
     }
 
     std::vector<char> buffer(8192);
@@ -114,7 +115,7 @@ CryptoGuardCtx::Impl::CalculateChecksum(std::istream &inStream) const
         {
             err_code = ERR_get_error();
             char *err_str = ERR_error_string(err_code, nullptr);
-            throw DigestUpdateFailed(err_str);
+            throw CryptoGuard::ChecksumError(err_str);
         }
     }
 
@@ -125,7 +126,7 @@ CryptoGuardCtx::Impl::CalculateChecksum(std::istream &inStream) const
     {
         err_code = ERR_get_error();
         char *err_str = ERR_error_string(err_code, nullptr);
-        throw DigestFinalizeFailed(err_str);
+        throw CryptoGuard::ChecksumError(err_str);
     }
 
     std::string hex_str;
@@ -155,7 +156,7 @@ void CryptoGuardCtx::Impl::ProcessFile(std::istream &inStream,
     {
         err_code = ERR_get_error();
         char *err_str = ERR_error_string(err_code, nullptr);
-        throw CipherInitFailed(err_str);
+        throw CryptoGuard::CryptoError(err_str);
     }
     constexpr size_t bufferSize = 8192;
     std::vector<unsigned char> inBuffer(bufferSize);
@@ -174,7 +175,7 @@ void CryptoGuardCtx::Impl::ProcessFile(std::istream &inStream,
         {
             err_code = ERR_get_error();
             char *err_str = ERR_error_string(err_code, nullptr);
-            throw CipherUpdateFailed("Cipher Update Failed");
+            throw CryptoGuard::CryptoError(err_str);
         }
         outStream.write(reinterpret_cast<char *>(outBuffer.data()), outLen);
     }
@@ -185,7 +186,7 @@ void CryptoGuardCtx::Impl::ProcessFile(std::istream &inStream,
     {
         err_code = ERR_get_error();
         char *err_str = ERR_error_string(err_code, nullptr);
-        throw CipherFinalizeFailed(err_str);
+        throw CryptoGuard::CryptoError(err_str);
     }
     outStream.write(reinterpret_cast<char *>(outBuffer.data()), finalLen);
 };
