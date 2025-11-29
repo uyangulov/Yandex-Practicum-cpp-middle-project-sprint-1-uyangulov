@@ -1,5 +1,6 @@
 #pragma once
 
+#include <experimental/propagate_const>
 #include <memory>
 #include <string>
 
@@ -20,14 +21,14 @@ public:
 
     // API
     void EncryptFile(std::istream &inStream, std::ostream &outStream,
-                     std::string_view password);
+                     std::string_view password) const;
     void DecryptFile(std::istream &inStream, std::ostream &outStream,
-                     std::string_view password);
-    std::string CalculateChecksum(std::iostream &inStream);
+                     std::string_view password) const;
+    std::string CalculateChecksum(std::iostream &inStream) const;
 
 private:
     class Impl;
-    std::unique_ptr<Impl> pImpl_;
+    std::experimental::propagate_const<std::unique_ptr<Impl>> pImpl_;
 };
 
 }  // namespace CryptoGuard
