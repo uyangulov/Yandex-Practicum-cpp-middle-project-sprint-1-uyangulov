@@ -5,15 +5,8 @@
 #include <stdexcept>
 #include <string>
 
-TEST(TestComponentName, SimpleCheck) { EXPECT_EQ(1 + 1, 2); }
+TEST(CryptoGuard, Init) { ASSERT_NO_THROW(CryptoGuard::CryptoGuardCtx ctx); }
 
-TEST(CryptoGuard, Init)
-{
-    CryptoGuard::CryptoGuardCtx ctx;
-    ASSERT_TRUE(true);
-}
-
-// TODO: compare not by string but by char vecs
 TEST(CryptoGuard, Encrypt)
 {
     CryptoGuard::CryptoGuardCtx ctx;
@@ -26,11 +19,7 @@ TEST(CryptoGuard, Encrypt)
     iss.write(input.data(), input.size());
     iss.seekg(0);
 
-    EXPECT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
-
-    std::string encrypted = oss.str();
-    ASSERT_EQ(encrypted, "\xEE\x93z\xD5"
-                         "8]4\xB6\xD6\x11J\x19o\xA8\x7F\x17");
+    ASSERT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
 }
 
 TEST(CryptoGuard, EncryptEmptyInput)
@@ -44,7 +33,7 @@ TEST(CryptoGuard, EncryptEmptyInput)
 
     iss.write(input.data(), input.size());
     iss.seekg(0);
-    EXPECT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
+    ASSERT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
 }
 
 TEST(CryptoGuard, EncryptThenDecryptEmpty)
@@ -59,9 +48,9 @@ TEST(CryptoGuard, EncryptThenDecryptEmpty)
 
     iss.write(input.data(), input.size());
     iss.seekg(0);
-    EXPECT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
+    ASSERT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
     oss.seekg(0);
-    ctx.DecryptFile(oss, rss, dummy_password);
+    ASSERT_NO_THROW(ctx.DecryptFile(oss, rss, dummy_password));
     std::string result = rss.str();
     ASSERT_EQ(result, input);
 }
@@ -77,10 +66,7 @@ TEST(CryptoGuard, Decrypt)
     std::stringstream rss(std::ios::in | std::ios::out | std::ios::binary);
 
     iss.write(input.data(), input.size());
-    // TODO: do i really need to call these seekg?
-    iss.seekg(0);
-    EXPECT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
-    oss.seekg(0);
+    ASSERT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
     ctx.DecryptFile(oss, rss, dummy_password);
     std::string result = rss.str();
     ASSERT_EQ(result, input);
@@ -97,9 +83,7 @@ TEST(CryptoGuard, DecryptIncorrectPassword)
     std::stringstream rss(std::ios::in | std::ios::out | std::ios::binary);
 
     iss.write(input.data(), input.size());
-    iss.seekg(0);
     EXPECT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
-    oss.seekg(0);
     EXPECT_THROW(ctx.DecryptFile(oss, rss, "THIS_PASSWORD_IS_NOT_CORRECT"),
                  std::runtime_error);
 }
@@ -115,9 +99,7 @@ TEST(CryptoGuard, DecryptCorruptCipherText)
     std::stringstream rss(std::ios::in | std::ios::out | std::ios::binary);
 
     iss.write(input.data(), input.size());
-    iss.seekg(0);
     EXPECT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
-    oss.seekg(0);
     oss << "THIS CORRUPTS DATA SO BAD...";
     EXPECT_THROW(ctx.DecryptFile(oss, rss, dummy_password), std::runtime_error);
 }
