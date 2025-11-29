@@ -1,8 +1,10 @@
 #include "cmd_options.h"
 #include "crypto_guard_ctx.h"
+#include "errors.h"
 #include <algorithm>
 #include <array>
 #include <fstream>
+#include <ios>
 #include <iostream>
 #include <openssl/evp.h>
 #include <ostream>
@@ -11,90 +13,94 @@
 #include <string>
 #include <string_view>
 
+// TODO: better file management
+
+// TODO: std::print instead of cout
+
+// TODO: formatting
+
+// TODO: std::string to string view?s
+
 using COMMAND_TYPE = CryptoGuard::ProgramOptions::COMMAND_TYPE;
 
-// TODO: const
 std::string runCheckSum(const CryptoGuard::ProgramOptions &options,
                         CryptoGuard::CryptoGuardCtx &ctx)
 {
-    std::fstream inputfile;
-    inputfile.open(options.GetInputFile());
+    std::fstream inputfile(options.GetInputFile(), std::ios::binary);
     if (!inputfile)
     {
-        std::cerr << "ERROR: cannot open input file: " << options.GetInputFile()
-                  << std::endl;
-        // TODO: if here, do I need to close input file????
-        return "";
+        throw std::runtime_error("Cannot open input file: " +
+                                 options.GetInputFile());
     }
     auto s = ctx.CalculateChecksum(inputfile);
-    inputfile.close();
     return s;
 }
 
 void runEncrypt(const CryptoGuard::ProgramOptions &options,
                 CryptoGuard::CryptoGuardCtx &ctx)
 {
-    std::ifstream inputfile;
-
-    inputfile.open(options.GetInputFile(), std::ios::binary);
+    std::ifstream inputfile(options.GetInputFile(), std::ios::binary);
     if (!inputfile)
-    {
-        std::cerr << "ERROR: cannot open input file: " << options.GetInputFile()
-                  << std::endl;
-        return;
-    }
+        throw std::runtime_error("Cannot open input file: " +
+                                 options.GetInputFile());
 
-    std::ofstream outfile;
-    outfile.open(options.GetOutputFile(), std::ios::binary);
+    std::ofstream outfile(options.GetOutputFile(), std::ios::binary);
     if (!outfile)
-    {
-        std::cerr << "ERROR: cannot open output file: "
-                  << options.GetOutputFile() << std::endl;
-        // TODO: if here, do I need to close input file????
-        return;
-    }
+        throw std::runtime_error("Cannot open input file: " +
+                                 options.GetOutputFile());
 
     ctx.EncryptFile(inputfile, outfile, options.GetPassword());
-    inputfile.close();
-    outfile.close();
 }
 
 void runDecrypt(const CryptoGuard::ProgramOptions &options,
                 CryptoGuard::CryptoGuardCtx &ctx)
 {
-    std::ifstream inputfile;
-    std::ofstream outfile;
-    inputfile.open(options.GetInputFile(), std::ios::binary);
-    outfile.open(options.GetOutputFile(), std::ios::binary);
+    std::ifstream inputfile(options.GetInputFile(), std::ios::binary);
+    if (!inputfile)
+        throw std::runtime_error("Cannot open input file: " +
+                                 options.GetInputFile());
+    std::ofstream outfile(options.GetOutputFile(), std::ios::binary);
+    if (!outfile)
+        throw std::runtime_error("Cannot open input file: " +
+                                 options.GetOutputFile());
     ctx.DecryptFile(inputfile, outfile, options.GetPassword());
-    inputfile.close();
-    outfile.close();
 }
 
 int main(int argc, char *argv[])
 {
-    CryptoGuard::ProgramOptions options;
-    options.Parse(argc, argv);
-
-    std::cout << options.GetCommand() << std::endl;
-    std::cout << options.GetInputFile() << std::endl;
-    std::cout << options.GetOutputFile() << std::endl;
-
-    CryptoGuard::CryptoGuardCtx cryptoCtx;
-    switch (options.GetCommand())
+    try
     {
-    case CryptoGuard::ProgramOptions::COMMAND_TYPE::CHECKSUM:
-        std::cout << "running checksum command" << std::endl;
-        std::cout << "checksum " << runCheckSum(options, cryptoCtx)
-                  << std::endl;
-        break;
-    case CryptoGuard::ProgramOptions::COMMAND_TYPE::ENCRYPT:
-        std::cout << "running decrypt command" << std::endl;
-        runEncrypt(options, cryptoCtx);
-        break;
-    case CryptoGuard::ProgramOptions::COMMAND_TYPE::DECRYPT:
-        std::cout << "running decrypt command" << std::endl;
-        runDecrypt(options, cryptoCtx);
-        break;
+        CryptoGuard::ProgramOptions options;
+        options.Parse(argc, argv);
+        CryptoGuard::CryptoGuardCtx cryptoCtx;
+        switch (options.GetCommand())
+        {
+        case CryptoGuard::ProgramOptions::COMMAND_TYPE::CHECKSUM:
+            std::cout << runCheckSum(options, cryptoCtx) << std::endl;
+            break;
+        case CryptoGuard::ProgramOptions::COMMAND_TYPE::ENCRYPT:
+            runEncrypt(options, cryptoCtx);
+            break;
+        case CryptoGuard::ProgramOptions::COMMAND_TYPE::DECRYPT:
+            runDecrypt(options, cryptoCtx);
+            break;
+        }
+    }
+    catch (DigestError &e)
+    {
+        std::cerr << e.what() << std::endl;
+        std::cerr << "Unable to calculate checksum" << std::endl;
+        exit(EXIT_FAILURE);
+    }
+    catch (CipherError &e)
+    {
+        std::cerr << e.what() << std::endl;
+        std::cerr << "Unable to encrypt/decrypt file" << std::endl;
+        exit(EXIT_FAILURE);
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << "Fatal error: " << e.what() << std::endl;
+        return EXIT_FAILURE;
     }
 }
