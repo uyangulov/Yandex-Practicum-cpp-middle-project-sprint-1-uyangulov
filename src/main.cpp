@@ -1,17 +1,13 @@
 #include "cmd_options.h"
 #include "crypto_guard_ctx.h"
 #include "errors.h"
-#include <algorithm>
-#include <array>
 #include <fstream>
 #include <ios>
 #include <iostream>
 #include <openssl/evp.h>
 #include <ostream>
-#include <print>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 
 // TODO: better file management
 
