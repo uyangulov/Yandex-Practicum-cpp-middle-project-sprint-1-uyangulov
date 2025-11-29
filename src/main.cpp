@@ -8,12 +8,6 @@
 #include <ostream>
 #include <string>
 
-// TODO: std::print instead of cout
-
-// TODO: formatting
-
-// TODO: std::string to string view?
-
 using COMMAND_TYPE = CryptoGuard::ProgramOptions::COMMAND_TYPE;
 
 static void PrintHelp() {
