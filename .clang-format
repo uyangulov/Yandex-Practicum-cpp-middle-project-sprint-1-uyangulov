@@ -1,7 +1,6 @@
 Language: Cpp
 BasedOnStyle: LLVM
-BreakBeforeBraces: Allman
-ColumnLimit: 80
+ColumnLimit: 120
 CompactNamespaces: true
 AccessModifierOffset: -4
 ContinuationIndentWidth: 4
