@@ -7,8 +7,7 @@
 
 TEST(CryptoGuard, Init) { ASSERT_NO_THROW(CryptoGuard::CryptoGuardCtx ctx); }
 
-TEST(CryptoGuard, Encrypt)
-{
+TEST(CryptoGuard, Encrypt) {
     CryptoGuard::CryptoGuardCtx ctx;
     std::string input = "01234567";
     std::string dummy_password = "123";
@@ -22,8 +21,7 @@ TEST(CryptoGuard, Encrypt)
     ASSERT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
 }
 
-TEST(CryptoGuard, EncryptEmptyInput)
-{
+TEST(CryptoGuard, EncryptEmptyInput) {
     CryptoGuard::CryptoGuardCtx ctx;
     std::string input = "";
     std::string dummy_password = "123";
@@ -36,8 +34,7 @@ TEST(CryptoGuard, EncryptEmptyInput)
     ASSERT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
 }
 
-TEST(CryptoGuard, EncryptThenDecryptEmpty)
-{
+TEST(CryptoGuard, EncryptThenDecryptEmpty) {
     CryptoGuard::CryptoGuardCtx ctx;
     std::string input = "";
     std::string dummy_password = "123";
@@ -55,8 +52,7 @@ TEST(CryptoGuard, EncryptThenDecryptEmpty)
     ASSERT_EQ(result, input);
 }
 
-TEST(CryptoGuard, Decrypt)
-{
+TEST(CryptoGuard, Decrypt) {
     CryptoGuard::CryptoGuardCtx ctx;
     std::string input = "012345678";
     std::string dummy_password = "123";
@@ -72,8 +68,7 @@ TEST(CryptoGuard, Decrypt)
     ASSERT_EQ(result, input);
 }
 
-TEST(CryptoGuard, DecryptIncorrectPassword)
-{
+TEST(CryptoGuard, DecryptIncorrectPassword) {
     CryptoGuard::CryptoGuardCtx ctx;
     std::string input = "012345678";
     std::string dummy_password = "123";
@@ -84,12 +79,10 @@ TEST(CryptoGuard, DecryptIncorrectPassword)
 
     iss.write(input.data(), input.size());
     EXPECT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
-    EXPECT_THROW(ctx.DecryptFile(oss, rss, "THIS_PASSWORD_IS_NOT_CORRECT"),
-                 std::runtime_error);
+    EXPECT_THROW(ctx.DecryptFile(oss, rss, "THIS_PASSWORD_IS_NOT_CORRECT"), std::runtime_error);
 }
 
-TEST(CryptoGuard, DecryptCorruptCipherText)
-{
+TEST(CryptoGuard, DecryptCorruptCipherText) {
     CryptoGuard::CryptoGuardCtx ctx;
     std::string input = "012345678";
     std::string dummy_password = "123";
