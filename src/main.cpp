@@ -44,6 +44,11 @@ static std::string runCheckSum(const CryptoGuard::ProgramOptions &options,
 static void runEncrypt(const CryptoGuard::ProgramOptions &options,
                        CryptoGuard::CryptoGuardCtx &ctx)
 {
+
+    if (options.GetInputFile() == options.GetOutputFile())
+    {
+        throw CryptoGuard::IoError("Input and output files cannot be the same");
+    }
     std::ifstream inputfile(options.GetInputFile(), std::ios::binary);
     if (!inputfile)
         throw CryptoGuard::IoError("Cannot open input file: " +
@@ -60,6 +65,10 @@ static void runEncrypt(const CryptoGuard::ProgramOptions &options,
 static void runDecrypt(const CryptoGuard::ProgramOptions &options,
                        CryptoGuard::CryptoGuardCtx &ctx)
 {
+    if (options.GetInputFile() == options.GetOutputFile())
+    {
+        throw CryptoGuard::IoError("Input and output files cannot be the same");
+    }
     std::ifstream inputfile(options.GetInputFile(), std::ios::binary);
     if (!inputfile)
         throw CryptoGuard::IoError("Cannot open input file: " +
