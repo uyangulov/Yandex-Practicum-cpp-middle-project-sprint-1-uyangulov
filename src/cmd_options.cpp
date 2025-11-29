@@ -18,9 +18,7 @@ ProgramOptions::ProgramOptions() : desc_("Allowed options")
 
 ProgramOptions::~ProgramOptions() = default;
 
-// TODO static??
-// TODO program name??
-void PrintHelp()
+static void PrintHelp()
 {
     std::cout
         << "CryptoGuard\n"
