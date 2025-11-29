@@ -47,6 +47,25 @@ TEST(CryptoGuard, EncryptEmptyInput)
     EXPECT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
 }
 
+TEST(CryptoGuard, EncryptThenDecryptEmpty)
+{
+    CryptoGuard::CryptoGuardCtx ctx;
+    std::string input = "";
+    std::string dummy_password = "123";
+
+    std::stringstream iss(std::ios::in | std::ios::out | std::ios::binary);
+    std::stringstream oss(std::ios::in | std::ios::out | std::ios::binary);
+    std::stringstream rss(std::ios::in | std::ios::out | std::ios::binary);
+
+    iss.write(input.data(), input.size());
+    iss.seekg(0);
+    EXPECT_NO_THROW(ctx.EncryptFile(iss, oss, dummy_password));
+    oss.seekg(0);
+    ctx.DecryptFile(oss, rss, dummy_password);
+    std::string result = rss.str();
+    ASSERT_EQ(result, input);
+}
+
 TEST(CryptoGuard, Decrypt)
 {
     CryptoGuard::CryptoGuardCtx ctx;
@@ -64,7 +83,6 @@ TEST(CryptoGuard, Decrypt)
     oss.seekg(0);
     ctx.DecryptFile(oss, rss, dummy_password);
     std::string result = rss.str();
-    std::cout << "Decrypted: " << result << std::endl;
     ASSERT_EQ(result, input);
 }
 
